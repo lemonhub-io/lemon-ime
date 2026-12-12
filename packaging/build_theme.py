@@ -13,23 +13,14 @@ palettes = {
 }
 
 
-def solid(image, color):
-    # LANCZOS blends transparent corners with black. Keep the fill color so the
-    # candidate window does not grow a dark frame.
-    channels = tuple(int(color[index:index + 2], 16) for index in (1, 3, 5))
-    image = image.convert("RGBA")
-    image.putdata([(channels[0], channels[1], channels[2], pixel[3]) for pixel in image.getdata()])
-    return image
-
-
-def tile(size, padding, radius, color, path):
+def tile(size, radius, color, path):
     scale = 4
     image = Image.new("RGBA", (size * scale, size * scale))
     ImageDraw.Draw(image).rounded_rectangle(
-        (padding * scale, padding * scale, (size - padding) * scale - 1, (size - padding) * scale - 1),
+        (0, 0, size * scale - 1, size * scale - 1),
         radius=radius * scale, fill=color,
     )
-    solid(image.resize((size, size), Image.Resampling.LANCZOS), color).save(path)
+    image.resize((size, size), Image.Resampling.LANCZOS).save(path)
 
 
 def arrow(direction, color, path):
@@ -38,7 +29,7 @@ def arrow(direction, color, path):
     if direction == "next":
         points = [(56 - x, y) for x, y in points]
     ImageDraw.Draw(image).line(points, fill=color, width=6, joint="curve")
-    solid(image.resize((14, 14), Image.Resampling.LANCZOS), color).save(path)
+    image.resize((14, 14), Image.Resampling.LANCZOS).save(path)
 
 
 def margins(section, side, top):
@@ -48,10 +39,10 @@ def margins(section, side, top):
 for kind, (name, surface, text, active, active_text, accent) in palettes.items():
     directory = root / f"usr/share/fcitx5/themes/lemon-{kind}"
     directory.mkdir(parents=True)
-    tile(34, 1, 12, surface, directory / "panel.png")
-    tile(21, 0, 7, active, directory / "selection.png")
+    tile(21, 7, active, directory / "selection.png")
     for direction in ("prev", "next"):
         arrow(direction, accent, directory / f"{direction}.png")
+    # The popup can use a 24-bit X11 visual. Its surface must fill every pixel.
     config = f"""[Metadata]
 Name=Qingning {kind.title()}
 Name[zh_CN]=青柠{name}
@@ -66,7 +57,7 @@ HighlightCandidateColor={active_text}
 PageButtonAlignment=Last Candidate
 
 [InputPanel/Background]
-Image=panel.png
+Color={surface}
 
 [InputPanel/Highlight]
 Image=selection.png
@@ -82,7 +73,7 @@ NormalColor={text}
 HighlightCandidateColor={active_text}
 
 [Menu/Background]
-Image=panel.png
+Color={surface}
 
 [Menu/Highlight]
 Image=selection.png
@@ -92,10 +83,10 @@ Color={accent}
 
 """
     for section, side, top in (
-        ("InputPanel/Background/Margin", 14, 14), ("InputPanel/Highlight/Margin", 8, 8),
+        ("InputPanel/Highlight/Margin", 8, 8),
         ("InputPanel/ContentMargin", 9, 8), ("InputPanel/TextMargin", 9, 7),
         ("InputPanel/PrevPage/ClickMargin", 5, 4), ("InputPanel/NextPage/ClickMargin", 5, 4),
-        ("Menu/Background/Margin", 14, 14), ("Menu/Highlight/Margin", 8, 8),
+        ("Menu/Highlight/Margin", 8, 8),
         ("Menu/ContentMargin", 8, 8), ("Menu/TextMargin", 10, 6),
     ):
         config += margins(section, side, top)

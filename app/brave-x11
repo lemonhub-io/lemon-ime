@@ -1,0 +1,12 @@
+#!/bin/sh
+
+browser=$1
+shift
+
+# Chromium's GTK3 IM context misses unhandled keys replayed by older Fcitx.
+if [ "${XDG_SESSION_TYPE:-}" = x11 ] && [ "${GTK_IM_MODULE:-fcitx}" = fcitx ]; then
+    export GTK_IM_MODULE=fcitx
+    set -- --gtk-version=4 "$@"
+fi
+
+exec "$browser" "$@"

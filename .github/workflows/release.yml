@@ -37,7 +37,7 @@ jobs:
             -e TAG ubuntu:22.04 bash -euc '
               export DEBIAN_FRONTEND=noninteractive
               apt-get -qq update
-              apt-get install -qq -y "/dist/lemon-ime_${TAG#v}_all.deb" xvfb xauth xdotool dbus-x11 libglib2.0-bin ibus-gtk3 zenity
+              apt-get install -qq -y --no-install-recommends "/dist/lemon-ime_${TAG#v}_all.deb" xvfb xauth xdotool dbus-x11 libglib2.0-bin ibus-gtk3 zenity
               useradd --create-home smoke
               runuser -u smoke -- xvfb-run -a dbus-run-session -- /packaging/smoke-jammy.sh
             '

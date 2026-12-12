@@ -3,7 +3,7 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 project="$PWD"
-version="0.1.8"
+version="0.1.9"
 ice_ref=31ab2d1b4d0b12e94ec7346d9994998c4b02ff25
 panel_ref=78aa46754cf2228cd5aa9564d8a0d37b3f25255c
 legacy_panel_ref=b8e396c03574aff3117fc3be4cb4cbc53efd0088
@@ -32,6 +32,7 @@ fetch https://github.com/wengxt/gnome-shell-extension-kimpanel.git "$legacy_pane
 install -d "$root/DEBIAN" "$root/usr/bin" "$root/usr/lib/lemon-ime" \
     "$root/usr/share/applications" "$root/usr/share/doc/lemon-ime"
 install -m 644 app/{settings,configuration,options}.py app/style.css "$root/usr/lib/lemon-ime/"
+install -m 755 app/brave-x11 "$root/usr/lib/lemon-ime/"
 install -m 644 packaging/local.keyboard.lemon.desktop "$root/usr/share/applications/"
 cat > "$root/usr/bin/lemon-ime" <<'LAUNCHER'
 #!/bin/sh
@@ -46,7 +47,7 @@ Architecture: all
 Section: utils
 Priority: optional
 Maintainer: Qingning IME contributors
-Depends: fcitx5 (>= 5.0.14), fcitx5-rime (>= 5.0.11), librime-plugin-lua (>= 1.7.3), fcitx5-frontend-gtk3, fcitx5-frontend-gtk4, fcitx5-frontend-qt5, fonts-noto-cjk, im-config, python3, python3-gi, python3-ruamel.yaml, gir1.2-gtk-4.0 (>= 4.6), gir1.2-adw-1 (>= 1.1)
+Depends: fcitx5 (>= 5.0.14), fcitx5-module-xorg | fcitx5-modules (>= 5.1.7), fcitx5-rime (>= 5.0.11), librime-plugin-lua (>= 1.7.3), fcitx5-frontend-gtk3, fcitx5-frontend-gtk4, fcitx5-frontend-qt5, fonts-noto-cjk, im-config, python3, python3-gi, python3-ruamel.yaml, gir1.2-gtk-4.0 (>= 4.6), gir1.2-adw-1 (>= 1.1)
 Recommends: fcitx5-config-qt, fcitx5-frontend-qt6
 Description: Qingning Chinese input method for Zorin OS
  Rime-based full Pinyin and double Pinyin with offline tools, phrases,

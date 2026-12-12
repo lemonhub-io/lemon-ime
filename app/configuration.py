@@ -25,9 +25,9 @@ FCITX_SERVICE = "org.fcitx.Fcitx5"
 IBUS_SERVICE = "org.freedesktop.IBus"
 PANEL_SERVICE = "org.kde.impanel"
 CONTROLLER = "org.fcitx.Fcitx.Controller1"
-# Brave's program name is "brave", so it misses the gtk module's Chrome exception
-# and the key snooper swallows BackSpace and the candidate window.
-SNOOPER_APPS = ".*chrome.*,.*chromium.*,.*brave.*,firefox.*,Do.*"
+LEGACY_SNOOPER_APPS = "FCITX_NO_SNOOPER_APPS=.*chrome.*,.*chromium.*,.*brave.*,firefox.*,Do.*"
+BRAVE_LAUNCHER = "/usr/lib/lemon-ime/brave-x11"
+BRAVE_EXECUTABLES = {"brave", "brave-browser", "brave-browser-stable", "brave-browser-beta", "brave-browser-nightly"}
 
 
 def xdg_path(variable, fallback):
@@ -314,7 +314,7 @@ class Configuration:
         controller.add_rime()
         if self.desktop_enabled.is_file():
             controller.share_input_state()
-        ensure_browser_workaround()
+        configure_brave_x11()
         controller.set_config("classicui", theme)
         if changed or not (self.rime / "build" / f"{tuple(SCHEMES)[options.scheme]}.schema.yaml").exists():
             controller.set_config("rime/deploy", {}, timeout=90000)
@@ -342,39 +342,39 @@ def gnome_wayland():
     return session == "wayland" and "gnome" in desktop
 
 
-def ensure_browser_workaround():
-    home = Path.home()
-    export = f"export FCITX_NO_SNOOPER_APPS={SNOOPER_APPS}\n"
-    session = home / ".xsessionrc"
-    current = session.read_text(encoding="utf-8") if session.exists() else ""
-    kept = [line for line in current.splitlines(True) if "FCITX_NO_SNOOPER_APPS" not in line]
-    text = "".join(kept)
-    if text and not text.endswith("\n"):
-        text += "\n"
-    save_text(session, text + export)
-
-    apps = home / ".local/share/applications"
-    if not apps.is_dir():
+def configure_brave_x11():
+    if os.environ.get("XDG_SESSION_TYPE") != "x11":
         return
-    prefix = f"env FCITX_NO_SNOOPER_APPS={SNOOPER_APPS} "
-    for path in apps.glob("*.desktop"):
+
+    session = Path.home() / ".xsessionrc"
+    if session.is_file():
+        current = session.read_text(encoding="utf-8")
+        save_text(session, "".join(line for line in current.splitlines(keepends=True)
+                                   if line.rstrip("\r\n") != f"export {LEGACY_SNOOPER_APPS}"))
+
+    apps = xdg_path("XDG_DATA_HOME", ".local/share") / "applications"
+    system_dirs = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
+    launchers = {}
+    for directory in [apps, *(Path(value) / "applications" for value in system_dirs.split(":")
+                               if Path(value).is_absolute())]:
+        for path in directory.glob("brave*.desktop"):
+            launchers.setdefault(path.name, path)
+
+    for name, path in launchers.items():
         raw = path.read_text(encoding="utf-8")
-        if "brave" not in raw.lower():
-            continue
-        lines = []
-        changed = False
-        for line in raw.splitlines():
-            if line.startswith("Exec=") and "FCITX_NO_SNOOPER_APPS" not in line:
-                line = "Exec=" + prefix + line.removeprefix("Exec=")
-                changed = True
-            lines.append(line)
-        if changed:
-            save_text(path, "\n".join(lines) + ("\n" if raw.endswith("\n") else ""))
+        updated = re.sub(
+            r'^Exec=(?:env ' + re.escape(LEGACY_SNOOPER_APPS) + r' )?("[^"\n]+"|[^ \t\n]+)',
+            lambda match: "Exec=" + BRAVE_LAUNCHER + " " + match[1]
+            if Path(match[1].strip('"')).name in BRAVE_EXECUTABLES else match[0],
+            raw, flags=re.MULTILINE,
+        )
+        if updated != raw:
+            save_text(apps / name, updated)
 
 
 def enable_system():
-    ensure_browser_workaround()
     run_command("im-config", "-n", "fcitx5")
+    configure_brave_x11()
     config = Configuration()
     save_text(config.desktop_enabled, "1\n")
     if gnome_wayland():
