@@ -37,9 +37,9 @@ jobs:
             -e TAG ubuntu:22.04 bash -euc '
               export DEBIAN_FRONTEND=noninteractive
               apt-get -qq update
-              apt-get install -qq -y "/dist/lemon-ime_${TAG#v}_all.deb" xvfb xauth xdotool dbus-x11
+              apt-get install -qq -y "/dist/lemon-ime_${TAG#v}_all.deb" xvfb xauth xdotool dbus-x11 libglib2.0-bin
               useradd --create-home smoke
-              runuser -u smoke -- dbus-run-session -- xvfb-run -a /packaging/smoke-jammy.sh
+              runuser -u smoke -- xvfb-run -a dbus-run-session -- /packaging/smoke-jammy.sh
             '
 
       - name: Publish release

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+command -v gdbus >/dev/null
+
 export XDG_RUNTIME_DIR
 XDG_RUNTIME_DIR="$(mktemp -d)"
 export PYTHONPATH=/usr/lib/lemon-ime GTK_IM_MODULE=fcitx XMODIFIERS=@im=fcitx GSK_RENDERER=cairo GTK_A11Y=none
@@ -36,6 +38,8 @@ path = Path(sys.argv[1])
 app = Application()
 
 def open_test_entry(application):
+    if application.get_active_window() is None:
+        raise RuntimeError("Qingning preferences did not open")
     window = Gtk.ApplicationWindow(application=application, title="Qingning smoke test", default_width=500)
     entry = Gtk.Entry()
     entry.connect("changed", lambda widget: path.write_text(widget.get_text(), encoding="utf-8"))

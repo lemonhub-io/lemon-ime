@@ -4,10 +4,10 @@
 
 ## 安装
 
-从 [GitHub Releases](https://github.com/lemonhub-io/lemon-ime/releases/latest) 下载 `lemon-ime_0.1.2_all.deb`，然后在软件安装器打开，选择安装。也可以在下载目录直接运行以下命令。
+从 [GitHub Releases](https://github.com/lemonhub-io/lemon-ime/releases/latest) 下载 `lemon-ime_0.1.3_all.deb`，然后在软件安装器打开，选择安装。也可以在下载目录直接运行以下命令。
 
 ```bash
-sudo apt install ./lemon-ime_0.1.2_all.deb
+sudo apt install ./lemon-ime_0.1.3_all.deb
 ```
 
 1. 从应用菜单打开 **青柠输入法**，点 **应用设置**。
@@ -21,7 +21,7 @@ sudo apt install ./lemon-ime_0.1.2_all.deb
 
 ### 安装报错
 
-- `Unsupported file` 时，确认当前目录里有完整下载的 `lemon-ime_0.1.2_all.deb`。命令里的文件名须和磁盘上的文件一致。
+- `Unsupported file` 时，确认当前目录里有完整下载的 `lemon-ime_0.1.3_all.deb`。命令里的文件名须和磁盘上的文件一致。
 - `dpkg was interrupted` 时，先运行 `sudo dpkg --configure -a` 完成上次配置。若这一步明确显示 `libgcc-s1:amd64` 比 `libgcc-s1:i386` 旧，可从已配置的发行版仓库下载与 i386 同版本的 amd64 包，然后继续配置。
 
   ```bash

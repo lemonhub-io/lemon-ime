@@ -3,7 +3,7 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 project="$PWD"
-version="0.1.2"
+version="0.1.3"
 ice_ref=31ab2d1b4d0b12e94ec7346d9994998c4b02ff25
 panel_ref=78aa46754cf2228cd5aa9564d8a0d37b3f25255c
 legacy_panel_ref=b8e396c03574aff3117fc3be4cb4cbc53efd0088
