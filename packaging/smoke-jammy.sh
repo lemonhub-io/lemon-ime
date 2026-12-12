@@ -10,9 +10,10 @@ trap 'jobs -pr | xargs -r kill 2>/dev/null || true; rm -rf "$XDG_RUNTIME_DIR"' E
 
 apply_settings() {
 /usr/bin/python3 - <<'PY'
-from configuration import Configuration
+from configuration import Configuration, enable_system
 from options import Options
 
+print(enable_system())
 print(Configuration().apply(Options(page=2), [("qlemail", "测试短语")]))
 PY
 }
@@ -28,29 +29,15 @@ for _ in {1..60}; do
 done
 apply_settings
 
-/usr/bin/python3 - "$XDG_RUNTIME_DIR/commit" <<'PY' &
-from pathlib import Path
-import sys
+lemon-ime > "$XDG_RUNTIME_DIR/preferences.log" 2>&1 &
+if ! timeout 10s xdotool search --sync --onlyvisible --name '^青柠输入法$' >/dev/null; then
+    cat "$XDG_RUNTIME_DIR/preferences.log"
+    exit 1
+fi
 
-from settings import Application, Gtk
-
-path = Path(sys.argv[1])
-app = Application()
-
-def open_test_entry(application):
-    if application.get_active_window() is None:
-        raise RuntimeError("Qingning preferences did not open")
-    window = Gtk.ApplicationWindow(application=application, title="Qingning smoke test", default_width=500)
-    entry = Gtk.Entry()
-    entry.connect("changed", lambda widget: path.write_text(widget.get_text(), encoding="utf-8"))
-    window.set_child(entry)
-    window.present()
-    entry.grab_focus()
-
-app.connect_after("activate", open_test_entry)
-raise SystemExit(app.run([]))
-PY
-client="$(timeout 10s xdotool search --sync --onlyvisible --name '^Qingning smoke test$' | head -1)"
+# Start in a direct GTK/Fcitx context, where activation used to stay local.
+zenity --entry --title="Qingning direct client" --text="Input test" >/dev/null 2>&1 &
+client="$(timeout 10s xdotool search --sync --onlyvisible --name '^Qingning direct client$' | head -1)"
 xdotool windowfocus --sync "$client"
 gdbus call --session --dest org.fcitx.Fcitx5 --object-path /controller \
     --method org.fcitx.Fcitx.Controller1.SetCurrentIM rime >/dev/null
@@ -76,15 +63,43 @@ schema = Configuration().rime / "build/lemon_pinyin.schema.yaml"
 assert yaml_object(schema)["menu"]["page_size"] == 9
 PYTEST
 
-for code in nihao zzunit2.5km qlemail; do
+# The second program uses the IBus bridge, as GNOME native input does.
+GTK_IM_MODULE=ibus zenity --entry --title="Qingning external editor" --text="Input test" \
+    > "$XDG_RUNTIME_DIR/commit" 2> "$XDG_RUNTIME_DIR/editor.log" &
+editor_pid=$!
+editor="$(timeout 10s xdotool search --sync --onlyvisible --name '^Qingning external editor$' | head -1)"
+xdotool windowfocus --sync "$editor"
+sleep .4
+/usr/bin/python3 - <<'PYTEST'
+from configuration import Controller, FCITX_SERVICE, IBUS_SERVICE
+
+controller = Controller()
+owner = controller.name_owner(FCITX_SERVICE)
+assert owner and owner == controller.name_owner(IBUS_SERVICE)
+assert controller.call("CurrentInputMethod")[0] == "rime"
+PYTEST
+
+xdotool type --delay 35 nihaox
+xdotool key BackSpace
+if ! timeout 5s xdotool search --sync --onlyvisible --name '^Fcitx5 Input Window$' >/dev/null; then
+    tail -20 "$XDG_RUNTIME_DIR/fcitx.log"
+    exit 1
+fi
+xdotool key space
+sleep .2
+xdotool key BackSpace
+
+for code in zzunit2.5km qlemail; do
     xdotool type --delay 35 "$code"
     sleep .2
     xdotool key space
     sleep .2
 done
-if [[ "$(cat "$XDG_RUNTIME_DIR/commit")" != "你好2500 m测试短语" ]]; then
-    cat "$XDG_RUNTIME_DIR/commit"
+xdotool key Return
+wait "$editor_pid"
+if [[ "$(cat "$XDG_RUNTIME_DIR/commit")" != "你2500 m测试短语" ]]; then
+    cat "$XDG_RUNTIME_DIR/commit" "$XDG_RUNTIME_DIR/editor.log"
     tail -20 "$XDG_RUNTIME_DIR/fcitx.log"
     exit 1
 fi
-echo "Ubuntu 22.04 package installed and Qingning input verified"
+echo "Independent IBus editor verified candidate window, composition editing, commits and Backspace"

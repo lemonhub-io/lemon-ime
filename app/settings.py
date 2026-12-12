@@ -1,5 +1,4 @@
 #!/usr/bin/python3
-import os
 from pathlib import Path
 from threading import Thread
 
@@ -9,7 +8,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
-from configuration import Configuration, Controller, enable_panel, enable_system
+from configuration import Configuration, Controller, enable_panel, enable_system, gnome_wayland
 from options import Options, PAGES, SCHEMES, THEMES
 
 RESOURCES = Path(__file__).resolve().parent
@@ -63,10 +62,10 @@ class SettingsWindow(Adw.ApplicationWindow):
         self.update_preview()
 
         try:
-            running = Controller().connected()
+            session_status = Controller().desktop_status()
         except GLib.Error:
-            running = False
-        self.status.set_text(error or ("已连接 Fcitx5" if running else "尚未连接 Fcitx5"))
+            session_status = "无法检查系统输入通道"
+        self.status.set_text(error or session_status)
 
     def add_page(self, name, title, icon):
         page = Adw.PreferencesPage()
@@ -125,8 +124,8 @@ class SettingsWindow(Adw.ApplicationWindow):
 
         integration = Adw.PreferencesGroup(title="系统集成")
         page.add(integration)
-        self.action_row(integration, "系统输入法框架", "选用 Fcitx5", enable_system, "首次设置后需注销并重新登录")
-        if os.environ.get("XDG_SESSION_TYPE") == "wayland" and "gnome" in os.environ.get("XDG_CURRENT_DESKTOP", "").lower():
+        self.action_row(integration, "在其他应用中使用青柠", "启用系统输入", enable_system, "在不同应用中共享输入状态")
+        if gnome_wayland():
             self.action_row(integration, "Wayland 候选窗", "启用", enable_panel, "在 GNOME 中跟随输入光标")
 
         tryout = Adw.PreferencesGroup(title="试打")

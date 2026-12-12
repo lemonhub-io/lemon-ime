@@ -4,24 +4,28 @@
 
 ## 安装
 
-从 [GitHub Releases](https://github.com/lemonhub-io/lemon-ime/releases/latest) 下载 `lemon-ime_0.1.3_all.deb`，然后在软件安装器打开，选择安装。也可以在下载目录直接运行以下命令。
+从 [GitHub Releases](https://github.com/lemonhub-io/lemon-ime/releases/latest) 下载 `lemon-ime_0.1.4_all.deb`，然后在软件安装器打开，选择安装。也可以在下载目录直接运行以下命令。
 
 ```bash
-sudo apt install ./lemon-ime_0.1.3_all.deb
+sudo apt install ./lemon-ime_0.1.4_all.deb
 ```
 
-1. 从应用菜单打开 **青柠输入法**，点 **应用设置**。
-2. 首次使用 Fcitx5 时点 **选用 Fcitx5**，注销并重新登录。登录后再打开青柠，点 **应用设置** 将 Rime 加入当前 Fcitx5 输入组。
-3. 等待 Rime 完成首次词库部署，然后在输入框按 Fcitx5 的切换键（默认 `Ctrl+空格`）进入 Rime。按 `F4` 选取青柠方案。原有 Rime 用户可能会直接恢复为上一次使用的方案。
-4. GNOME Wayland 下在青柠设置中点 **启用**候选窗。若已启用原版 Input Method Panel，先在扩展管理器停用它。Xorg 使用 Fcitx5 经典候选窗。Wayland 原生应用的平台限制见 [Fcitx 文档](https://fcitx-im.org/wiki/Using_Fcitx_5_on_Wayland/en)。
+1. 从应用菜单打开 **青柠输入法**，点 **启用系统输入**，注销并重新登录。这样切换到 Rime 后，其他应用也会沿用输入状态。
+2. 登录后再次打开青柠，点 **应用设置** 并等待首次词库部署完成。
+3. 在文本编辑器里按 Fcitx5 的切换键（默认 `Ctrl+空格`）进入 Rime。按 `F4` 选取青柠方案。输入 `nihao` 应看到候选，按空格上屏，再按退格应删掉最后一个字。
+4. GNOME Wayland 下，设置页底部会分别检查系统输入通道和候选面板。启用系统输入时会配置候选面板，原版 Input Method Panel 已启用时会继续使用原版。Xorg 使用 Fcitx5 经典候选窗。
 
 安装完成后才会出现应用菜单图标。只选择运行 `.deb` 不会安装软件包。
 
 设置按用户保存。输入内容、词频和短语均在本机处理。第一次应用会为已有的 `default.custom.yaml` 留一份 `.before-lemon` 备份，原有输入方案和用户词库仍可使用。
 
+### 其他应用没有候选窗
+
+如果设置页提示候选面板未连接，点击 **启用** 并重新登录。已有输入框要关闭并重新打开，才能读取登录后的输入设置。若只在某个浏览器或 Electron 应用里失效，请先用系统文本编辑器确认，再按该应用的显示后端检查。[Fcitx Wayland 应用支持](https://fcitx-im.org/wiki/Using_Fcitx_5_on_Wayland/en)
+
 ### 安装报错
 
-- `Unsupported file` 时，确认当前目录里有完整下载的 `lemon-ime_0.1.3_all.deb`。命令里的文件名须和磁盘上的文件一致。
+- `Unsupported file` 时，确认当前目录里有完整下载的 `lemon-ime_0.1.4_all.deb`。命令里的文件名须和磁盘上的文件一致。
 - `dpkg was interrupted` 时，先运行 `sudo dpkg --configure -a` 完成上次配置。若这一步明确显示 `libgcc-s1:amd64` 比 `libgcc-s1:i386` 旧，可从已配置的发行版仓库下载与 i386 同版本的 amd64 包，然后继续配置。
 
   ```bash

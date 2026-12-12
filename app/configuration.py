@@ -20,6 +20,10 @@ PANEL_SCHEMA = "local.keyboard.lemon.panel"
 UPSTREAM_PANEL = "kimpanel@kde.org"
 RIME_SHARE = Path("/usr/share/rime-data")
 ADDON_CONFIG = "fcitx://config/addon/"
+GLOBAL_CONFIG = "fcitx://config/global"
+FCITX_SERVICE = "org.fcitx.Fcitx5"
+IBUS_SERVICE = "org.freedesktop.IBus"
+PANEL_SERVICE = "org.kde.impanel"
 CONTROLLER = "org.fcitx.Fcitx.Controller1"
 
 
@@ -66,16 +70,44 @@ class Controller:
 
     def call(self, method, signature=None, arguments=(), timeout=5000):
         return self.bus.call_sync(
-            "org.fcitx.Fcitx5", "/controller", CONTROLLER, method,
+            FCITX_SERVICE, "/controller", CONTROLLER, method,
             GLib.Variant(signature, arguments) if signature else None,
             None, Gio.DBusCallFlags.NO_AUTO_START, timeout, None,
         ).unpack()
 
+    def name_owner(self, service):
+        try:
+            owner, = self.bus.call_sync(
+                "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "GetNameOwner",
+                GLib.Variant("(s)", (service,)), None, Gio.DBusCallFlags.NONE, 3000, None,
+            ).unpack()
+            return owner
+        except GLib.Error as error:
+            if Gio.DBusError.get_remote_error(error) != "org.freedesktop.DBus.Error.NameHasNoOwner":
+                raise
+            return None
+
     def connected(self):
-        return self.bus.call_sync(
-            "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "NameHasOwner",
-            GLib.Variant("(s)", ("org.fcitx.Fcitx5",)), None, Gio.DBusCallFlags.NONE, 3000, None,
-        ).unpack()[0]
+        return self.name_owner(FCITX_SERVICE) is not None
+
+    def desktop_status(self):
+        owner = self.name_owner(FCITX_SERVICE)
+        if owner is None:
+            return "尚未连接 Fcitx5"
+        if not gnome_wayland():
+            return "已连接 Fcitx5"
+        if owner != self.name_owner(IBUS_SERVICE):
+            return "GNOME 输入通道尚未接入 请启用系统输入后重新登录"
+        if self.name_owner(PANEL_SERVICE) is None or self.call("CurrentUI")[0] != "kimpanel":
+            return "GNOME 输入已接入 候选面板尚未连接"
+        return "GNOME 输入和候选面板已连接"
+
+    def share_input_state(self):
+        values, _ = self.call("GetConfig", "(s)", (GLOBAL_CONFIG,))
+        if values.get("Behavior", {}).get("ShareInputState") == "All":
+            return
+        behavior = GLib.Variant("a{sv}", {"ShareInputState": GLib.Variant("s", "All")})
+        self.call("SetConfig", "(sv)", (GLOBAL_CONFIG, GLib.Variant("a{sv}", {"Behavior": behavior})))
 
     def add_rime(self):
         group, = self.call("CurrentInputMethodGroup")
@@ -96,6 +128,7 @@ class Configuration:
         config_home = xdg_path("XDG_CONFIG_HOME", ".config")
         data_home = xdg_path("XDG_DATA_HOME", ".local/share")
         self.options_file = config_home / "lemon-ime/settings.json"
+        self.desktop_enabled = config_home / "lemon-ime/desktop-enabled"
         self.fcitx_conf = xdg_path("FCITX_CONFIG_HOME", config_home / "fcitx5") / "conf/classicui.conf"
         self.rime = xdg_path("FCITX_DATA_HOME", data_home / "fcitx5") / "rime"
         self.phrase_file = self.rime / "lemon_phrases.txt"
@@ -272,6 +305,8 @@ class Configuration:
             return "设置已保存 启用系统输入法后请重新登录"
 
         controller.add_rime()
+        if self.desktop_enabled.is_file():
+            controller.share_input_state()
         controller.set_config("classicui", theme)
         if changed or not (self.rime / "build" / f"{tuple(SCHEMES)[options.scheme]}.schema.yaml").exists():
             controller.set_config("rime/deploy", {}, timeout=90000)
@@ -293,22 +328,83 @@ def package_before(name, version):
     return subprocess.run(["dpkg", "--compare-versions", installed, "lt", version], check=False).returncode == 0
 
 
+def gnome_wayland():
+    desktop = os.environ.get("XDG_CURRENT_DESKTOP", "").lower().split(":")
+    session = os.environ.get("XDG_SESSION_TYPE") or ("wayland" if os.environ.get("WAYLAND_DISPLAY") else "")
+    return session == "wayland" and "gnome" in desktop
+
+
 def enable_system():
     run_command("im-config", "-n", "fcitx5")
-    return "已选用 Fcitx5 请注销并重新登录"
+    config = Configuration()
+    save_text(config.desktop_enabled, "1\n")
+    if gnome_wayland():
+        config_home = xdg_path("XDG_CONFIG_HOME", ".config")
+        autostart = config_home / "autostart/org.fcitx.Fcitx5.desktop"
+        if not autostart.exists():
+            save_text(autostart, "[Desktop Entry]\nType=Application\nName=Fcitx 5\n"
+                      "Exec=/usr/bin/fcitx5 --replace\nOnlyShowIn=GNOME;\nNoDisplay=true\n")
+        save_text(config_home / "environment.d/60-lemon-ime.conf",
+                  "XMODIFIERS=@im=fcitx\nQT_IM_MODULE=fcitx\n")
+
+        # GNOME uses the IBus bridge for native Wayland clients and XSettings for GTK under Xwayland.
+        schemas = Gio.SettingsSchemaSource.get_default()
+        schema = schemas.lookup("org.gnome.settings-daemon.plugins.xsettings", True)
+        if schema and schema.has_key("overrides"):
+            settings = Gio.Settings.new_full(schema, None, None)
+            original = settings.get_value("overrides")
+            overrides = {}
+            for index in range(original.n_children()):
+                item = original.get_child_value(index)
+                overrides[item.get_child_value(0).get_string()] = item.get_child_value(1).get_variant()
+            overrides["Gtk/IMModule"] = GLib.Variant("s", "fcitx")
+            settings.set_value("overrides", GLib.Variant("a{sv}", overrides))
+
+    controller = Controller()
+    if controller.connected():
+        controller.add_rime()
+        controller.share_input_state()
+
+    if gnome_wayland():
+        try:
+            enable_panel()
+        except ValueError as warning:
+            return f"请注销并重新登录 {warning}"
+    return "系统输入已设置 请注销并重新登录"
 
 
 def enable_panel():
+    schema = Gio.SettingsSchemaSource.get_default().lookup("org.gnome.shell", True)
+    if not schema:
+        raise ValueError("找不到 GNOME 候选面板设置")
+    settings = Gio.Settings.new_full(schema, None, None)
+    if schema.has_key("disable-user-extensions") and settings.get_boolean("disable-user-extensions"):
+        raise ValueError("请在扩展管理器开启扩展后再启用候选窗")
+
+    enabled = settings.get_strv("enabled-extensions")
+    disabled = settings.get_strv("disabled-extensions")
+    loaded = run_command("gnome-extensions", "list").splitlines()
     if UPSTREAM_PANEL in run_command("gnome-extensions", "list", "--enabled").splitlines():
-        raise ValueError("请在扩展管理器停用原版 Input Method Panel 后再启用青柠候选窗")
+        return "已使用系统 Input Method Panel"
+
     version = run_command("gnome-shell", "--version")
-    if re.search(r"\b43\.", version):
+    if re.search(r"\b43(?:\.|\b)", version):
         panel = LEGACY_PANEL
-    elif re.search(r"\b46\.", version):
+    elif re.search(r"\b46(?:\.|\b)", version):
         panel = PANEL
     else:
-        raise ValueError("当前 GNOME 版本请使用系统自带的候选窗")
-    if panel not in run_command("gnome-extensions", "list").splitlines():
-        raise ValueError("GNOME 尚未载入青柠候选窗 请注销并重新登录")
-    run_command("gnome-extensions", "enable", panel)
-    return "青柠候选窗已启用"
+        raise ValueError("当前 GNOME 版本请使用系统 Input Method Panel 扩展")
+
+    if panel in loaded:
+        run_command("gnome-extensions", "enable", panel)
+        if not Controller().name_owner(PANEL_SERVICE):
+            return "已请求启用候选窗 若未显示请重新登录"
+        return "候选面板已连接"
+
+    # Newly installed system extensions are discovered at the next shell login.
+    if panel not in enabled:
+        settings.set_strv("enabled-extensions", [*enabled, panel])
+    if panel in disabled:
+        settings.set_strv("disabled-extensions", [value for value in disabled if value != panel])
+    Gio.Settings.sync()
+    return "候选窗将在重新登录后加载"
