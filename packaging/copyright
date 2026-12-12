@@ -27,5 +27,16 @@ License: GPL-2
  See /usr/share/doc/lemon-ime/Kimpanel-GPL-2 for the full text.
  The build script records the downstream changes.
 
+Files: usr/share/gnome-shell/extensions/lemon-panel-legacy@keyboard.local/extension.js
+       usr/share/gnome-shell/extensions/lemon-panel-legacy@keyboard.local/indicator.js
+       usr/share/gnome-shell/extensions/lemon-panel-legacy@keyboard.local/lib.js
+       usr/share/gnome-shell/extensions/lemon-panel-legacy@keyboard.local/menu.js
+       usr/share/gnome-shell/extensions/lemon-panel-legacy@keyboard.local/panel.js
+Copyright: GNOME Kimpanel contributors
+Source: https://github.com/wengxt/gnome-shell-extension-kimpanel/tree/b8e396c03574aff3117fc3be4cb4cbc53efd0088
+License: GPL-2
+ See /usr/share/doc/lemon-ime/Kimpanel-GPL-2 for the full text.
+ The build script records the downstream changes.
+
 License: GPL-3+
  See /usr/share/doc/lemon-ime/LICENSE for the full text.

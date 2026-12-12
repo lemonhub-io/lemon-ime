@@ -70,7 +70,7 @@ class SettingsWindow(Adw.ApplicationWindow):
 
     def add_page(self, name, title, icon):
         page = Adw.PreferencesPage()
-        self.stack.add_titled_with_icon(page, name, title, icon)
+        self.stack.add_titled(page, name, title).set_icon_name(icon)
         return page
 
     def combo(self, group, title, values, selected, subtitle=None):
@@ -81,11 +81,14 @@ class SettingsWindow(Adw.ApplicationWindow):
         return row
 
     def toggle(self, group, title, active, subtitle=None):
-        row = Adw.SwitchRow(title=title, active=active)
+        row = Adw.ActionRow(title=title)
         if subtitle:
             row.set_subtitle(subtitle)
+        switch = Gtk.Switch(active=active, valign=Gtk.Align.CENTER)
+        row.add_suffix(switch)
+        row.set_activatable_widget(switch)
         group.add(row)
-        return row
+        return switch
 
     def action_row(self, group, title, button_label, operation, subtitle):
         row = Adw.ActionRow(title=title, subtitle=subtitle)
@@ -128,7 +131,7 @@ class SettingsWindow(Adw.ApplicationWindow):
 
         tryout = Adw.PreferencesGroup(title="试打")
         page.add(tryout)
-        entry = Adw.EntryRow(title="输入 nihao 或 zz")
+        entry = Gtk.Entry(placeholder_text="输入 nihao 或 zz", margin_top=6, margin_bottom=6)
         tryout.add(entry)
         key_hints = Adw.ActionRow(title="快捷工具", subtitle="zzdate 日期   zztime 时间   zzunit2.5km 单位换算")
         key_hints.set_title_lines(1)
@@ -248,14 +251,17 @@ class SettingsWindow(Adw.ApplicationWindow):
         self.apply_button.set_sensitive(not self.load_error)
         self.status.set_text("操作未完成" if failed else message)
         if failed:
-            dialog = Adw.AlertDialog(heading="操作未完成", body=message)
-            dialog.add_response("close", "关闭")
-            dialog.present(self)
+            dialog = Gtk.MessageDialog(
+                transient_for=self, modal=True, text="操作未完成",
+                secondary_text=message, buttons=Gtk.ButtonsType.CLOSE,
+            )
+            dialog.connect("response", lambda widget, _: widget.close())
+            dialog.present()
 
 
 class Application(Adw.Application):
     def __init__(self):
-        super().__init__(application_id="local.keyboard.lemon", flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+        super().__init__(application_id="local.keyboard.lemon", flags=Gio.ApplicationFlags.FLAGS_NONE)
 
     def do_activate(self):
         window = self.get_active_window()

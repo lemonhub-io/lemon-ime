@@ -82,6 +82,7 @@ preset = read_yaml("default.yaml")
 preset.pop("schema_list")
 write_yaml(DESTINATION / "lemon_preset.yaml", preset)
 
+legacy = {}
 for original, name in SCHEMA_NAMES.items():
     schema = update_schema(read_yaml(original + ".schema.yaml"))
     if name in SCHEMES:
@@ -104,7 +105,18 @@ for original, name in SCHEMA_NAMES.items():
         # Zh, ch and sh differ across full pinyin and the double pinyin layouts.
         # The optional fuzzy rules in the settings therefore only patch full pinyin.
         schema["switches"][3]["states"] = ["符号关", "符号开"]
+        schema["__patch"] = f"lemon_runtime:/{name}?"
+        engine = schema["engine"]
+        legacy[name] = {
+            f"engine/{role}": [
+                item.replace("@*", "@") for item in engine[role]
+                if not item.startswith("lua_") or item == "lua_translator@*lemon_tools"
+            ]
+            for role in ("processors", "translators", "filters")
+        }
     write_yaml(DESTINATION / f"{name}.schema.yaml", schema)
+
+write_yaml(DESTINATION / "lemon_runtime_legacy.yaml", legacy)
 
 for original, name in DICTIONARY_NAMES.items():
     write_dictionary(SOURCE / f"{original}.dict.yaml", DESTINATION / f"{name}.dict.yaml", name)

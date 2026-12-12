@@ -14,6 +14,8 @@ from ruamel.yaml import YAML
 from options import Options, PAGES, SCHEMES
 
 PANEL = "lemon-panel@keyboard.local"
+LEGACY_PANEL = "lemon-panel-legacy@keyboard.local"
+LEGACY_LOADER = '-- Qingning legacy Lua loader\nlemon_tools = require("lemon_tools")\n'
 PANEL_SCHEMA = "local.keyboard.lemon.panel"
 UPSTREAM_PANEL = "kimpanel@kde.org"
 RIME_SHARE = Path("/usr/share/rime-data")
@@ -186,9 +188,32 @@ class Configuration:
             changes[path] = yaml_text(document)
         return changes
 
+    def lua_compatibility_changes(self):
+        compatibility = self.rime / "lemon_runtime.yaml"
+        old_plugin = package_before("librime-plugin-lua", "1.10")
+        if not old_plugin:
+            return {compatibility: "{}\n"} if compatibility.exists() else {}
+
+        changes = {compatibility: (RIME_SHARE / "lemon_runtime_legacy.yaml").read_text(encoding="utf-8")}
+        path = self.rime / "rime.lua"
+        original = ""
+        if path.exists():
+            original = path.read_text(encoding="utf-8-sig")
+        elif (RIME_SHARE / "rime.lua").exists():
+            original = f'dofile("{RIME_SHARE}/rime.lua")\n'
+        if LEGACY_LOADER not in original:
+            # Lua runs this file before looking up any globals referenced by the schemes.
+            first, _, rest = original.partition("\n")
+            if first.startswith("#!"):
+                changes[path] = first + "\n" + LEGACY_LOADER + rest
+            else:
+                changes[path] = LEGACY_LOADER + original
+        return changes
+
     def apply(self, options, phrases):
         phrase_text = self.phrase_text(phrases)
         schema_changes = self.schema_changes(options)
+        schema_changes.update(self.lua_compatibility_changes())
         controller = Controller()
         connected = controller.connected()
         theme = {
@@ -199,6 +224,17 @@ class Configuration:
             "Vertical Candidate List": "True" if options.vertical else "False",
             "Font": "Sans 12",
         }
+
+        if package_before("fcitx5", "5.1"):
+            theme.pop("UseDarkTheme")
+            theme.pop("DarkTheme")
+            theme.pop("UseAccentColor")
+            if options.theme == 0:
+                interface = Gio.SettingsSchemaSource.get_default().lookup("org.gnome.desktop.interface", True)
+                if interface and interface.has_key("color-scheme"):
+                    settings = Gio.Settings.new_full(interface, None, None)
+                    if settings.get_string("color-scheme") == "prefer-dark":
+                        theme["Theme"] = "lemon-dark"
 
         if not connected:
             classic = configparser.ConfigParser(interpolation=None, strict=False)
@@ -215,6 +251,10 @@ class Configuration:
         backup = self.rime / "default.custom.yaml.before-lemon"
         if default_custom.exists() and not self.options_file.exists() and not backup.exists():
             save_text(backup, default_custom.read_text(encoding="utf-8"))
+        lua_path = self.rime / "rime.lua"
+        lua_backup = self.rime / "rime.lua.before-lemon"
+        if lua_path in schema_changes and lua_path.exists() and not lua_backup.exists():
+            save_text(lua_backup, lua_path.read_text(encoding="utf-8"))
         changed = save_text(self.phrase_file, phrase_text)
         for path, value in schema_changes.items():
             changed |= save_text(path, value)
@@ -248,6 +288,11 @@ def run_command(*arguments):
     return result.stdout
 
 
+def package_before(name, version):
+    installed = run_command("dpkg-query", "-W", "-f=${Version}", name).strip()
+    return subprocess.run(["dpkg", "--compare-versions", installed, "lt", version], check=False).returncode == 0
+
+
 def enable_system():
     run_command("im-config", "-n", "fcitx5")
     return "已选用 Fcitx5 请注销并重新登录"
@@ -256,7 +301,14 @@ def enable_system():
 def enable_panel():
     if UPSTREAM_PANEL in run_command("gnome-extensions", "list", "--enabled").splitlines():
         raise ValueError("请在扩展管理器停用原版 Input Method Panel 后再启用青柠候选窗")
-    if PANEL not in run_command("gnome-extensions", "list").splitlines():
+    version = run_command("gnome-shell", "--version")
+    if re.search(r"\b43\.", version):
+        panel = LEGACY_PANEL
+    elif re.search(r"\b46\.", version):
+        panel = PANEL
+    else:
+        raise ValueError("当前 GNOME 版本请使用系统自带的候选窗")
+    if panel not in run_command("gnome-extensions", "list").splitlines():
         raise ValueError("GNOME 尚未载入青柠候选窗 请注销并重新登录")
-    run_command("gnome-extensions", "enable", PANEL)
+    run_command("gnome-extensions", "enable", panel)
     return "青柠候选窗已启用"
