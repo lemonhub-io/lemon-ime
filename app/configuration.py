@@ -25,6 +25,9 @@ FCITX_SERVICE = "org.fcitx.Fcitx5"
 IBUS_SERVICE = "org.freedesktop.IBus"
 PANEL_SERVICE = "org.kde.impanel"
 CONTROLLER = "org.fcitx.Fcitx.Controller1"
+# Brave's program name is "brave", so it misses the gtk module's Chrome exception
+# and the key snooper swallows BackSpace and the candidate window.
+SNOOPER_APPS = ".*chrome.*,.*chromium.*,.*brave.*,firefox.*,Do.*"
 
 
 def xdg_path(variable, fallback):
@@ -311,6 +314,7 @@ class Configuration:
         controller.add_rime()
         if self.desktop_enabled.is_file():
             controller.share_input_state()
+        ensure_browser_workaround()
         controller.set_config("classicui", theme)
         if changed or not (self.rime / "build" / f"{tuple(SCHEMES)[options.scheme]}.schema.yaml").exists():
             controller.set_config("rime/deploy", {}, timeout=90000)
@@ -338,7 +342,38 @@ def gnome_wayland():
     return session == "wayland" and "gnome" in desktop
 
 
+def ensure_browser_workaround():
+    home = Path.home()
+    export = f"export FCITX_NO_SNOOPER_APPS={SNOOPER_APPS}\n"
+    session = home / ".xsessionrc"
+    current = session.read_text(encoding="utf-8") if session.exists() else ""
+    kept = [line for line in current.splitlines(True) if "FCITX_NO_SNOOPER_APPS" not in line]
+    text = "".join(kept)
+    if text and not text.endswith("\n"):
+        text += "\n"
+    save_text(session, text + export)
+
+    apps = home / ".local/share/applications"
+    if not apps.is_dir():
+        return
+    prefix = f"env FCITX_NO_SNOOPER_APPS={SNOOPER_APPS} "
+    for path in apps.glob("*.desktop"):
+        raw = path.read_text(encoding="utf-8")
+        if "brave" not in raw.lower():
+            continue
+        lines = []
+        changed = False
+        for line in raw.splitlines():
+            if line.startswith("Exec=") and "FCITX_NO_SNOOPER_APPS" not in line:
+                line = "Exec=" + prefix + line.removeprefix("Exec=")
+                changed = True
+            lines.append(line)
+        if changed:
+            save_text(path, "\n".join(lines) + ("\n" if raw.endswith("\n") else ""))
+
+
 def enable_system():
+    ensure_browser_workaround()
     run_command("im-config", "-n", "fcitx5")
     config = Configuration()
     save_text(config.desktop_enabled, "1\n")

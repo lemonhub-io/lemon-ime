@@ -13,6 +13,15 @@ palettes = {
 }
 
 
+def solid(image, color):
+    # LANCZOS blends transparent corners with black. Keep the fill color so the
+    # candidate window does not grow a dark frame.
+    channels = tuple(int(color[index:index + 2], 16) for index in (1, 3, 5))
+    image = image.convert("RGBA")
+    image.putdata([(channels[0], channels[1], channels[2], pixel[3]) for pixel in image.getdata()])
+    return image
+
+
 def tile(size, padding, radius, color, path):
     scale = 4
     image = Image.new("RGBA", (size * scale, size * scale))
@@ -20,7 +29,7 @@ def tile(size, padding, radius, color, path):
         (padding * scale, padding * scale, (size - padding) * scale - 1, (size - padding) * scale - 1),
         radius=radius * scale, fill=color,
     )
-    image.resize((size, size), Image.Resampling.LANCZOS).save(path)
+    solid(image.resize((size, size), Image.Resampling.LANCZOS), color).save(path)
 
 
 def arrow(direction, color, path):
@@ -29,7 +38,7 @@ def arrow(direction, color, path):
     if direction == "next":
         points = [(56 - x, y) for x, y in points]
     ImageDraw.Draw(image).line(points, fill=color, width=6, joint="curve")
-    image.resize((14, 14), Image.Resampling.LANCZOS).save(path)
+    solid(image.resize((14, 14), Image.Resampling.LANCZOS), color).save(path)
 
 
 def margins(section, side, top):
