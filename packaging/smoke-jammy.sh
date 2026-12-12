@@ -3,6 +3,7 @@ set -euo pipefail
 
 command -v gdbus >/dev/null
 
+export LC_ALL=C.UTF-8
 export XDG_RUNTIME_DIR
 XDG_RUNTIME_DIR="$(mktemp -d)"
 export PYTHONPATH=/usr/lib/lemon-ime GTK_IM_MODULE=fcitx XMODIFIERS=@im=fcitx GSK_RENDERER=cairo GTK_A11Y=none
@@ -64,7 +65,7 @@ assert yaml_object(schema)["menu"]["page_size"] == 9
 PYTEST
 
 # The second program uses the IBus bridge, as GNOME native input does.
-GTK_IM_MODULE=ibus zenity --entry --title="Qingning external editor" --text="Input test" \
+GTK_IM_MODULE=ibus timeout 45s zenity --entry --title="Qingning external editor" --text="Input test" \
     > "$XDG_RUNTIME_DIR/commit" 2> "$XDG_RUNTIME_DIR/editor.log" &
 editor_pid=$!
 editor="$(timeout 10s xdotool search --sync --onlyvisible --name '^Qingning external editor$' | head -1)"
