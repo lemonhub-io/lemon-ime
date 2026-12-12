@@ -4,10 +4,10 @@
 
 ## 安装
 
-从 [GitHub Releases](https://github.com/lemonhub-io/lemon-ime/releases/latest) 下载 `lemon-ime_0.1.9_all.deb`，然后在软件安装器打开，选择安装。也可以在下载目录直接运行以下命令。
+从 [GitHub Releases](https://github.com/lemonhub-io/lemon-ime/releases/latest) 下载 `lemon-ime_0.1.10_all.deb`，然后在软件安装器打开，选择安装。也可以在下载目录直接运行以下命令。
 
 ```bash
-sudo apt install ./lemon-ime_0.1.9_all.deb
+sudo apt install ./lemon-ime_0.1.10_all.deb
 ```
 
 1. 从应用菜单打开 **青柠输入法**，点 **启用系统输入**，注销并重新登录。这样切换到 Rime 后，其他应用也会沿用输入状态。
@@ -21,7 +21,7 @@ sudo apt install ./lemon-ime_0.1.9_all.deb
 
 ### 其他应用没有候选窗
 
-在 Zorin OS 17 Lite 升级后，注销并重新登录即可加载新增的 X11 模块。打开青柠点 **应用设置**，随后退出 Brave，再从应用菜单打开，以启用 Brave 和已安装网页应用的输入兼容设置。
+在 Zorin OS 17 Lite 升级后，注销并重新登录即可加载新增的 X11 模块。打开青柠点 **应用设置** 即可更新 Brave 和已安装网页应用的菜单及桌面启动项。随后完全退出并重新打开 Brave，使设置生效。
 
 如果设置页提示候选面板未连接，点击 **启用** 并重新登录。已有输入框要关闭并重新打开，才能读取登录后的输入设置。若只在某个浏览器或 Electron 应用里失效，请先用系统文本编辑器确认，再按该应用的显示后端检查。[Fcitx Wayland 应用支持](https://fcitx-im.org/wiki/Using_Fcitx_5_on_Wayland/en)
 

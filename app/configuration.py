@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+from stat import S_IMODE
 import subprocess
 from tempfile import NamedTemporaryFile
 
@@ -35,7 +36,7 @@ def xdg_path(variable, fallback):
     return path if path.is_absolute() else Path.home() / fallback
 
 
-def save_text(path, value):
+def save_text(path, value, mode=None):
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.exists() and path.read_text(encoding="utf-8") == value:
         return False
@@ -43,6 +44,8 @@ def save_text(path, value):
         temporary = Path(output.name)
         try:
             output.write(value)
+            if mode is not None:
+                os.fchmod(output.fileno(), mode)
             output.close()
             temporary.replace(path)
         finally:
@@ -357,11 +360,18 @@ def configure_brave_x11():
     launchers = {}
     for directory in [apps, *(Path(value) / "applications" for value in system_dirs.split(":")
                                if Path(value).is_absolute())]:
-        for path in directory.glob("brave*.desktop"):
-            launchers.setdefault(path.name, path)
+        for path in directory.glob("*.desktop"):
+            launchers.setdefault(apps / path.name, path)
+    desktop = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DESKTOP)
+    if desktop:
+        for path in Path(desktop).glob("*.desktop"):
+            launchers.setdefault(path, path)
 
-    for name, path in launchers.items():
-        raw = path.read_text(encoding="utf-8")
+    for target, path in launchers.items():
+        try:
+            raw = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeError):
+            continue
         updated = re.sub(
             r'^Exec=(?:env ' + re.escape(LEGACY_SNOOPER_APPS) + r' )?("[^"\n]+"|[^ \t\n]+)',
             lambda match: "Exec=" + BRAVE_LAUNCHER + " " + match[1]
@@ -369,7 +379,8 @@ def configure_brave_x11():
             raw, flags=re.MULTILINE,
         )
         if updated != raw:
-            save_text(apps / name, updated)
+            mode = S_IMODE(target.stat().st_mode) if target.exists() else None
+            save_text(target, updated, mode=mode)
 
 
 def enable_system():
