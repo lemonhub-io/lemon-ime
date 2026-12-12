@@ -1,0 +1,31 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: Qingning IME
+
+Files: *
+Copyright: Qingning IME contributors
+License: GPL-3+
+
+Files: usr/share/rime-data/*
+Copyright: Dvel and contributors
+Source: https://github.com/iDvel/rime-ice/tree/31ab2d1b4d0b12e94ec7346d9994998c4b02ff25
+License: GPL-3
+ See /usr/share/doc/lemon-ime/Rime-Ice-GPL-3 for the full text.
+ The build script records the downstream schema and dictionary changes.
+
+Files: usr/share/rime-data/lua/lemon_tools.lua
+Copyright: Qingning IME contributors
+License: GPL-3+
+
+Files: usr/share/gnome-shell/extensions/lemon-panel@keyboard.local/extension.js
+       usr/share/gnome-shell/extensions/lemon-panel@keyboard.local/indicator.js
+       usr/share/gnome-shell/extensions/lemon-panel@keyboard.local/lib.js
+       usr/share/gnome-shell/extensions/lemon-panel@keyboard.local/menu.js
+       usr/share/gnome-shell/extensions/lemon-panel@keyboard.local/panel.js
+Copyright: GNOME Kimpanel contributors
+Source: https://github.com/wengxt/gnome-shell-extension-kimpanel/tree/78aa46754cf2228cd5aa9564d8a0d37b3f25255c
+License: GPL-2
+ See /usr/share/doc/lemon-ime/Kimpanel-GPL-2 for the full text.
+ The build script records the downstream changes.
+
+License: GPL-3+
+ See /usr/share/doc/lemon-ime/LICENSE for the full text.

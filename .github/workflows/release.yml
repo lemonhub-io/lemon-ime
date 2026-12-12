@@ -1,0 +1,40 @@
+name: Build and publish Debian package
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Check out release source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y python3-yaml python3-pil libglib2.0-bin dpkg-dev
+
+      - name: Build Debian package
+        env:
+          LEMON_ARCHIVE_UPSTREAM: '1'
+        run: ./packaging/build.sh
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          package="dist/lemon-ime_${TAG#v}_all.deb"
+          sources="dist/lemon-ime_${TAG#v}_upstream-source.tar.gz"
+          test "v$(dpkg-deb -f "$package" Version)" = "$TAG"
+          gh release create "$TAG" "$package" "$sources" \
+            --verify-tag --notes-from-tag --title "青柠输入法 ${TAG#v}"

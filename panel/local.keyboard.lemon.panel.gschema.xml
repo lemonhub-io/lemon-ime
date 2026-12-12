@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="local.keyboard.lemon.panel" path="/local/keyboard/lemon/panel/">
+    <key name="theme" type="s">
+      <choices>
+        <choice value="system"/>
+        <choice value="light"/>
+        <choice value="dark"/>
+      </choices>
+      <default>'system'</default>
+    </key>
+    <key name="vertical" type="b">
+      <default>false</default>
+    </key>
+    <key name="font" type="s">
+      <default>'Sans 12'</default>
+    </key>
+  </schema>
+</schemalist>

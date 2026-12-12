@@ -1,0 +1,27 @@
+.hero {
+  border-radius: 18px;
+  background-color: alpha(#5ea64c, .13);
+  padding: 20px 22px;
+  margin-bottom: 4px;
+}
+.footer {
+  padding: 10px 16px;
+  background-color: alpha(currentColor, .045);
+}
+.preview-stage {
+  min-height: 280px;
+  border-radius: 18px;
+  padding: 12px;
+  background-color: alpha(currentColor, .045);
+}
+.candidate-panel {
+  padding: 8px;
+  border-radius: 13px;
+  box-shadow: 0 5px 16px alpha(black, .18);
+}
+.candidate-panel.light { background: #f9fbf7; color: #1f2c23; }
+.candidate-panel.dark { background: #222d26; color: #ecf5ea; }
+.composition { padding: 0 8px; font-size: .9em; opacity: .72; }
+.candidate { padding: 7px 10px; border-radius: 7px; font-weight: 500; }
+.light .candidate.active { background: #d9efc7; color: #164520; }
+.dark .candidate.active { background: #b9e28e; color: #142b14; }

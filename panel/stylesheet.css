@@ -1,0 +1,45 @@
+.kimpanel-popup-boxpointer.qingning-light {
+  -arrow-background-color: #f9fbf7;
+  -arrow-border-color: transparent;
+  -arrow-border-radius: 13px;
+  -arrow-border-width: 0;
+  -arrow-rise: 0;
+  -arrow-base: 0;
+  color: #1f2c23;
+}
+
+.kimpanel-popup-boxpointer.qingning-dark {
+  -arrow-background-color: #222d26;
+  -arrow-border-color: transparent;
+  -arrow-border-radius: 13px;
+  -arrow-border-width: 0;
+  -arrow-rise: 0;
+  -arrow-base: 0;
+  color: #ecf5ea;
+}
+
+.kimpanel-popup-content {
+  background-color: transparent;
+  padding: 8px;
+  spacing: 4px;
+}
+
+.kimpanel-label {
+  padding: 6px 10px;
+  font-weight: normal;
+}
+
+.kimpanel-candidate-item {
+  border: 0;
+  border-radius: 7px;
+  box-shadow: none;
+  transition-duration: 0ms;
+}
+
+.qingning-light .kimpanel-candidate-item:hover { background-color: #e6f2de; color: #164520; }
+.qingning-light .kimpanel-candidate-item:active { background-color: #d9efc7; color: #164520; }
+.qingning-dark .kimpanel-candidate-item:hover { background-color: #3b5140; color: #ecf5ea; }
+.qingning-dark .kimpanel-candidate-item:active { background-color: #b9e28e; color: #142b14; }
+
+.minwidth-zero { min-width: 0; }
+.icon-disable { color: rgba(150, 150, 150, .5); }

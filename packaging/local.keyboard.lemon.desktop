@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Qingning Input Method
+Name[zh_CN]=青柠输入法
+Comment=Configure Qingning Chinese input
+Comment[zh_CN]=设置青柠中文输入
+Exec=lemon-ime
+Icon=local.keyboard.lemon
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=Rime;Fcitx;Pinyin;Chinese;
+StartupNotify=true
