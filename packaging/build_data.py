@@ -105,7 +105,8 @@ for original, name in SCHEMA_NAMES.items():
         # Zh, ch and sh differ across full pinyin and the double pinyin layouts.
         # The optional fuzzy rules in the settings therefore only patch full pinyin.
         schema["switches"][3]["states"] = ["符号关", "符号开"]
-        schema["__patch"] = f"lemon_runtime:/{name}?"
+        # An explicit root patch replaces librime's implicit custom patch.
+        schema["__patch"] = [f"lemon_runtime:/{name}?", f"{name}.custom:/patch?"]
         engine = schema["engine"]
         legacy[name] = {
             f"engine/{role}": [

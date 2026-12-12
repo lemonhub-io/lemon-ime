@@ -11,7 +11,7 @@ apply_settings() {
 from configuration import Configuration
 from options import Options
 
-print(Configuration().apply(Options(), [("qlemail", "测试短语")]))
+print(Configuration().apply(Options(page=2), [("qlemail", "测试短语")]))
 PY
 }
 apply_settings
@@ -64,6 +64,13 @@ if [[ "$schema" != "('lemon_pinyin',)" ]]; then
     tail -20 "$XDG_RUNTIME_DIR/fcitx.log"
     exit 1
 fi
+
+/usr/bin/python3 - <<'PYTEST'
+from configuration import Configuration, yaml_object
+
+schema = Configuration().rime / "build/lemon_pinyin.schema.yaml"
+assert yaml_object(schema)["menu"]["page_size"] == 9
+PYTEST
 
 for code in nihao zzunit2.5km qlemail; do
     xdotool type --delay 35 "$code"
