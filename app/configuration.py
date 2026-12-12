@@ -104,9 +104,13 @@ class Controller:
 
     def share_input_state(self):
         values, _ = self.call("GetConfig", "(s)", (GLOBAL_CONFIG,))
-        if values.get("Behavior", {}).get("ShareInputState") == "All":
+        behavior = values.get("Behavior", {})
+        if behavior.get("ShareInputState") == "All" and behavior.get("ActiveByDefault") is True:
             return
-        behavior = GLib.Variant("a{sv}", {"ShareInputState": GLib.Variant("s", "All")})
+        behavior = GLib.Variant("a{sv}", {
+            "ShareInputState": GLib.Variant("s", "All"),
+            "ActiveByDefault": GLib.Variant("b", True),
+        })
         self.call("SetConfig", "(sv)", (GLOBAL_CONFIG, GLib.Variant("a{sv}", {"Behavior": behavior})))
 
     def add_rime(self):
@@ -196,7 +200,7 @@ class Configuration:
             if not isinstance(patch, dict):
                 raise ValueError(f"无法合并设置 {path}")
             patch["menu/page_size"] = PAGES[options.page]
-            patch["ascii_composer/switch_key/Shift_L"] = "commit_code" if options.shift else "noop"
+            patch["ascii_composer/switch_key/Shift_L"] = "inline_ascii" if options.shift else "noop"
             # The switch order is retained from the pinned upstream schema.
             patch["switches/@2/reset"] = int(options.traditional)
             if name == "lemon_pinyin":
